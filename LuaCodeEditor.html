@@ -1,0 +1,2256 @@
+<!doctype html>
+<html lang="en">
+<head>
+
+<meta charset="utf-8">
+
+<meta
+    name="viewport"
+    content="width=device-width,initial-scale=1,viewport-fit=cover"
+>
+
+<title>Fast Lua Editor</title>
+
+<style>
+
+/* =========================================================
+   THEME
+   ========================================================= */
+
+:root {
+    --bg: #0e1014;
+    --panel: #191c22;
+    --panel2: #252a33;
+    --border: #303641;
+    --text: #e7e9ee;
+    --muted: #929baa;
+    --button-hover: #303641;
+    --selection: #3a4e70;
+}
+
+body.light {
+    --bg: #ffffff;
+    --panel: #f0f1f3;
+    --panel2: #ffffff;
+    --border: #c9cdd4;
+    --text: #20242b;
+    --muted: #68707d;
+    --button-hover: #e4e7eb;
+    --selection: #b8d0f5;
+}
+
+
+/* =========================================================
+   GENERAL
+   ========================================================= */
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+
+    background: var(--bg);
+    color: var(--text);
+
+    font-family:
+        system-ui,
+        -apple-system,
+        BlinkMacSystemFont,
+        "Segoe UI",
+        sans-serif;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+}
+
+
+/* =========================================================
+   TOOLBAR
+   ========================================================= */
+
+#toolbar {
+    height: 46px;
+    min-height: 46px;
+
+    display: flex;
+    align-items: center;
+    gap: 6px;
+
+    padding: 5px 8px;
+
+    background: var(--panel);
+
+    border-bottom:
+        1px solid
+        var(--border);
+
+    overflow-x: auto;
+    overflow-y: hidden;
+
+    scrollbar-width: none;
+}
+
+#toolbar::-webkit-scrollbar {
+    display: none;
+}
+
+
+/* =========================================================
+   BUTTONS
+   ========================================================= */
+
+button {
+    flex: 0 0 auto;
+
+    border:
+        1px solid
+        var(--border);
+
+    border-radius:
+        5px;
+
+    padding:
+        6px 10px;
+
+    background:
+        var(--panel2);
+
+    color:
+        var(--text);
+
+    cursor:
+        pointer;
+
+    font:
+        inherit;
+
+    white-space:
+        nowrap;
+}
+
+button:hover {
+    background:
+        var(--button-hover);
+}
+
+button:active {
+    transform:
+        translateY(1px);
+}
+
+
+/* =========================================================
+   LINE INPUT
+   ========================================================= */
+
+#lineInput {
+    width:
+        70px;
+
+    height:
+        32px;
+
+    flex:
+        0 0 70px;
+
+    border:
+        1px solid
+        var(--border);
+
+    border-radius:
+        5px;
+
+    background:
+        var(--panel2);
+
+    color:
+        var(--text);
+
+    padding:
+        5px 7px;
+
+    font:
+        inherit;
+}
+
+#lineInput:focus {
+    outline:
+        1px solid
+        var(--selection);
+}
+
+
+/* =========================================================
+   THEME BUTTON
+   ========================================================= */
+
+#themeBtn {
+    min-width:
+        38px;
+
+    padding-left:
+        9px;
+
+    padding-right:
+        9px;
+}
+
+
+/* =========================================================
+   STATUS
+   ========================================================= */
+
+#status {
+    margin-left:
+        auto;
+
+    padding-left:
+        8px;
+
+    font-size:
+        12px;
+
+    color:
+        var(--muted);
+
+    white-space:
+        nowrap;
+}
+
+
+/* =========================================================
+   EDITOR AREA
+   ========================================================= */
+
+#editorWrap {
+    position:
+        relative;
+
+    flex:
+        1;
+
+    min-height:
+        0;
+
+    background:
+        var(--bg);
+}
+
+
+/* =========================================================
+   LINE NUMBERS
+   ========================================================= */
+
+#lineNumbers {
+    position:
+        absolute;
+
+    left:
+        0;
+
+    top:
+        0;
+
+    bottom:
+        0;
+
+    width:
+        52px;
+
+    padding:
+        14px 10px 14px 0;
+
+    background:
+        var(--panel);
+
+    border-right:
+        1px solid
+        var(--border);
+
+    color:
+        var(--muted);
+
+    font-family:
+        "Cascadia Mono",
+        "SFMono-Regular",
+        Consolas,
+        "Liberation Mono",
+        monospace;
+
+    font-size:
+        14px;
+
+    line-height:
+        1.5;
+
+    text-align:
+        right;
+
+    white-space:
+        pre;
+
+    overflow:
+        hidden;
+
+    user-select:
+        none;
+
+    pointer-events:
+        none;
+
+    z-index:
+        2;
+}
+
+
+/* =========================================================
+   TEXT EDITOR
+   ========================================================= */
+
+#editor {
+    position:
+        absolute;
+
+    inset:
+        0;
+
+    width:
+        100%;
+
+    height:
+        100%;
+
+    resize:
+        none;
+
+    border:
+        0;
+
+    outline:
+        0;
+
+    padding:
+        14px 18px 14px 66px;
+
+    background:
+        var(--bg);
+
+    color:
+        var(--text);
+
+    caret-color:
+        var(--text);
+
+    font-family:
+        "Cascadia Mono",
+        "SFMono-Regular",
+        Consolas,
+        "Liberation Mono",
+        monospace;
+
+    font-size:
+        14px;
+
+    line-height:
+        1.5;
+
+    tab-size:
+        4;
+
+    white-space:
+        pre;
+
+    overflow:
+        auto;
+
+    -webkit-user-select:
+        text;
+
+    user-select:
+        text;
+
+    -webkit-overflow-scrolling:
+        touch;
+}
+
+#editor::selection {
+    background:
+        var(--selection);
+}
+
+
+/* =========================================================
+   DROP OVERLAY
+   ========================================================= */
+
+#dropHint {
+    display:
+        none;
+
+    position:
+        absolute;
+
+    inset:
+        0;
+
+    place-items:
+        center;
+
+    background:
+        rgba(14,16,20,.9);
+
+    color:
+        var(--text);
+
+    pointer-events:
+        none;
+
+    font-size:
+        15px;
+
+    z-index:
+        10;
+}
+
+body.light #dropHint {
+    background:
+        rgba(255,255,255,.9);
+}
+
+.dragging #dropHint {
+    display:
+        grid;
+}
+
+
+/* =========================================================
+   BOTTOM BAR
+   ========================================================= */
+
+#bottomBar {
+    height:
+        26px;
+
+    min-height:
+        26px;
+
+    display:
+        flex;
+
+    align-items:
+        center;
+
+    padding:
+        0 9px;
+
+    background:
+        var(--panel);
+
+    border-top:
+        1px solid
+        var(--border);
+
+    color:
+        var(--muted);
+
+    font-size:
+        11px;
+
+    overflow:
+        hidden;
+
+    white-space:
+        nowrap;
+}
+
+#fileName {
+    color:
+        var(--text);
+}
+
+.separator {
+    margin:
+        0 8px;
+
+    color:
+        var(--border);
+}
+
+
+/* =========================================================
+   MOBILE
+   ========================================================= */
+
+@media (max-width: 600px) {
+
+    #toolbar {
+        height:
+            48px;
+
+        min-height:
+            48px;
+
+        padding:
+            5px 6px;
+    }
+
+
+    button {
+        padding:
+            7px 9px;
+
+        font-size:
+            13px;
+    }
+
+
+    #status {
+        display:
+            none;
+    }
+
+
+    #lineNumbers {
+        width:
+            44px;
+
+        padding:
+            12px 8px 12px 0;
+
+        font-size:
+            13px;
+    }
+
+
+    #editor {
+        padding:
+            12px 12px 12px 56px;
+
+        font-size:
+            13px;
+
+        line-height:
+            1.5;
+    }
+
+
+    #lineInput {
+        width:
+            62px;
+
+        flex-basis:
+            62px;
+    }
+
+}
+
+</style>
+
+</head>
+
+
+<body>
+
+
+<!-- =======================================================
+     TOOLBAR
+     ======================================================= -->
+
+<div id="toolbar">
+
+    <button id="loadBtn">
+        Load
+    </button>
+
+    <button id="newBtn">
+        New
+    </button>
+
+    <button id="undoBtn">
+        Undo
+    </button>
+
+    <button id="redoBtn">
+        Redo
+    </button>
+
+    <button id="topBtn">
+        Top
+    </button>
+
+    <button id="bottomBtn">
+        Bottom
+    </button>
+
+    <input
+        id="lineInput"
+        type="number"
+        min="1"
+        placeholder="Line"
+        title="Line number"
+    >
+
+    <button id="goLineBtn">
+        Go
+    </button>
+
+    <!-- Save is enabled because it downloads a copy -->
+    <button id="saveBtn">
+        Save
+    </button>
+
+    <button
+        id="themeBtn"
+        title="Toggle light/dark mode"
+    >
+        ☀
+    </button>
+
+    <input
+        id="filePicker"
+        type="file"
+        accept=".lua,.txt,text/plain"
+        hidden
+    >
+
+    <span id="status">
+        No file selected
+    </span>
+
+</div>
+
+
+<!-- =======================================================
+     EDITOR
+     ======================================================= -->
+
+<div id="editorWrap">
+
+    <div
+        id="lineNumbers"
+        aria-hidden="true"
+    >1</div>
+
+
+    <textarea
+        id="editor"
+
+        spellcheck="false"
+
+        wrap="off"
+
+        autocorrect="off"
+
+        autocapitalize="off"
+
+        autocomplete="off"
+
+        inputmode="text"
+
+        placeholder="Load a .lua file or start writing Lua..."
+    ></textarea>
+
+
+    <div id="dropHint">
+        Drop a .lua file here
+    </div>
+
+</div>
+
+
+<!-- =======================================================
+     BOTTOM BAR
+     ======================================================= -->
+
+<div id="bottomBar">
+
+    <span id="fileName">
+        Untitled
+    </span>
+
+    <span class="separator">
+        |
+    </span>
+
+    <span id="stats">
+        0 lines · 0 chars
+    </span>
+
+    <span class="separator">
+        |
+    </span>
+
+    <span>
+        Autosave: 3s
+    </span>
+
+</div>
+
+
+<script>
+
+"use strict";
+
+
+/* =========================================================
+   ELEMENTS
+   ========================================================= */
+
+const editor =
+    document.getElementById("editor");
+
+const lineNumbers =
+    document.getElementById("lineNumbers");
+
+const loadBtn =
+    document.getElementById("loadBtn");
+
+const newBtn =
+    document.getElementById("newBtn");
+
+const undoBtn =
+    document.getElementById("undoBtn");
+
+const redoBtn =
+    document.getElementById("redoBtn");
+
+const topBtn =
+    document.getElementById("topBtn");
+
+const bottomBtn =
+    document.getElementById("bottomBtn");
+
+const lineInput =
+    document.getElementById("lineInput");
+
+const goLineBtn =
+    document.getElementById("goLineBtn");
+
+const saveBtn =
+    document.getElementById("saveBtn");
+
+const themeBtn =
+    document.getElementById("themeBtn");
+
+const filePicker =
+    document.getElementById("filePicker");
+
+const status =
+    document.getElementById("status");
+
+const fileNameElement =
+    document.getElementById("fileName");
+
+const statsElement =
+    document.getElementById("stats");
+
+const editorWrap =
+    document.getElementById("editorWrap");
+
+
+/* =========================================================
+   STATE
+   ========================================================= */
+
+let fileName =
+    "Untitled";
+
+let dirty =
+    false;
+
+let saveTimer =
+    null;
+
+let lastLineCount =
+    0;
+
+
+/* =========================================================
+   LOCAL BACKUP
+   ========================================================= */
+
+const BACKUP_KEY =
+    "fast-lua-editor-backup";
+
+const BACKUP_NAME_KEY =
+    "fast-lua-editor-filename";
+
+
+function saveLocalBackup() {
+
+    try {
+
+        localStorage.setItem(
+            BACKUP_KEY,
+            editor.value
+        );
+
+        localStorage.setItem(
+            BACKUP_NAME_KEY,
+            fileName
+        );
+
+    } catch (error) {
+
+        console.warn(
+            "Could not save local backup:",
+            error
+        );
+
+    }
+
+}
+
+
+function loadLocalBackup() {
+
+    try {
+
+        const backup =
+            localStorage.getItem(
+                BACKUP_KEY
+            );
+
+
+        if (
+            backup === null ||
+            backup.length === 0
+        ) {
+
+            return false;
+
+        }
+
+
+        const savedName =
+            localStorage.getItem(
+                BACKUP_NAME_KEY
+            );
+
+
+        const restore =
+            confirm(
+                "A previous editor backup was found.\n\n" +
+                "Restore it?"
+            );
+
+
+        if (!restore) {
+
+            return false;
+
+        }
+
+
+        editor.value =
+            backup;
+
+
+        if (savedName) {
+
+            fileName =
+                savedName;
+
+            fileNameElement.textContent =
+                savedName;
+
+        }
+
+
+        dirty =
+            true;
+
+
+        status.textContent =
+            "Restored local backup";
+
+
+        updateStats();
+
+
+        return true;
+
+
+    } catch (error) {
+
+        console.warn(
+            "Could not restore backup:",
+            error
+        );
+
+
+        return false;
+
+    }
+
+}
+
+
+function clearLocalBackup() {
+
+    try {
+
+        localStorage.removeItem(
+            BACKUP_KEY
+        );
+
+        localStorage.removeItem(
+            BACKUP_NAME_KEY
+        );
+
+    } catch (error) {
+
+        console.warn(
+            "Could not clear backup:",
+            error
+        );
+
+    }
+
+}
+
+
+/* =========================================================
+   THEME
+   ========================================================= */
+
+function loadTheme() {
+
+    let saved =
+        null;
+
+
+    try {
+
+        saved =
+            localStorage.getItem(
+                "lua-editor-theme"
+            );
+
+    } catch (error) {
+
+        saved =
+            null;
+
+    }
+
+
+    if (saved === "light") {
+
+        document.body.classList.add(
+            "light"
+        );
+
+        themeBtn.textContent =
+            "☾";
+
+    } else {
+
+        document.body.classList.remove(
+            "light"
+        );
+
+        themeBtn.textContent =
+            "☀";
+
+    }
+
+}
+
+
+function toggleTheme() {
+
+    const isLight =
+        document.body.classList.toggle(
+            "light"
+        );
+
+
+    try {
+
+        localStorage.setItem(
+            "lua-editor-theme",
+            isLight
+                ? "light"
+                : "dark"
+        );
+
+    } catch (error) {
+
+        console.warn(
+            "Could not save theme:",
+            error
+        );
+
+    }
+
+
+    themeBtn.textContent =
+        isLight
+            ? "☾"
+            : "☀";
+
+}
+
+
+themeBtn.addEventListener(
+    "click",
+    toggleTheme
+);
+
+
+/* =========================================================
+   LINE NUMBERS
+   ========================================================= */
+
+function updateLineNumbers() {
+
+    const text =
+        editor.value;
+
+
+    let lineCount =
+        1;
+
+
+    for (
+        let i = 0;
+        i < text.length;
+        i++
+    ) {
+
+        if (
+            text.charCodeAt(i) === 10
+        ) {
+
+            lineCount++;
+
+        }
+
+    }
+
+
+    if (
+        lineCount ===
+        lastLineCount
+    ) {
+
+        return;
+
+    }
+
+
+    lastLineCount =
+        lineCount;
+
+
+    let numbers =
+        "1";
+
+
+    for (
+        let i = 2;
+        i <= lineCount;
+        i++
+    ) {
+
+        numbers +=
+            "\n" + i;
+
+    }
+
+
+    lineNumbers.textContent =
+        numbers;
+
+}
+
+
+/* =========================================================
+   LINE NUMBER SCROLLING
+   ========================================================= */
+
+editor.addEventListener(
+    "scroll",
+    function () {
+
+        lineNumbers.scrollTop =
+            editor.scrollTop;
+
+    }
+);
+
+
+/* =========================================================
+   STATISTICS
+   ========================================================= */
+
+function updateStats() {
+
+    const text =
+        editor.value;
+
+
+    let lines =
+        1;
+
+
+    for (
+        let i = 0;
+        i < text.length;
+        i++
+    ) {
+
+        if (
+            text.charCodeAt(i) === 10
+        ) {
+
+            lines++;
+
+        }
+
+    }
+
+
+    statsElement.textContent =
+        `${lines} lines · ${text.length.toLocaleString()} chars`;
+
+
+    updateLineNumbers();
+
+}
+
+
+/* =========================================================
+   CHANGE HANDLING
+   ========================================================= */
+
+function markChanged() {
+
+    dirty =
+        true;
+
+
+    status.textContent =
+        "Unsaved changes";
+
+
+    saveLocalBackup();
+
+
+    clearTimeout(
+        saveTimer
+    );
+
+
+    /*
+        Autosave here means local browser backup.
+        The actual Save button downloads a Lua copy.
+    */
+
+    saveTimer =
+        setTimeout(
+            saveLocalBackup,
+            3000
+        );
+
+
+    requestAnimationFrame(
+        updateStats
+    );
+
+}
+
+
+editor.addEventListener(
+    "input",
+    markChanged
+);
+
+
+/* =========================================================
+   LOAD FILE
+   ========================================================= */
+
+loadBtn.addEventListener(
+    "click",
+    function () {
+
+        filePicker.click();
+
+    }
+);
+
+
+filePicker.addEventListener(
+    "change",
+    async function () {
+
+        const file =
+            filePicker.files[0];
+
+
+        if (!file) {
+
+            return;
+
+        }
+
+
+        try {
+
+            editor.value =
+                await file.text();
+
+
+            fileName =
+                file.name;
+
+
+            fileNameElement.textContent =
+                fileName;
+
+
+            dirty =
+                false;
+
+
+            clearLocalBackup();
+
+
+            lastLineCount =
+                0;
+
+
+            updateStats();
+
+
+            status.textContent =
+                "Loaded";
+
+
+            editor.focus();
+
+
+        } catch (error) {
+
+            console.error(
+                error
+            );
+
+
+            status.textContent =
+                "Could not load file";
+
+        }
+
+
+        /*
+            Allows selecting the same file again.
+        */
+
+        filePicker.value =
+            "";
+
+    }
+);
+
+
+/* =========================================================
+   SAVE
+   ========================================================= */
+
+function saveFile() {
+
+    downloadFile();
+
+}
+
+
+/* =========================================================
+   DOWNLOAD SAVE
+   ========================================================= */
+
+/* Hosted pages cannot click download links; use the platform's save call there. */
+
+let downloadsCap = null;
+
+try {
+
+    if (window.claude && window.claude.use) {
+
+        window.claude.use("downloads").then(
+            function (cap) {
+                downloadsCap = cap;
+            }
+        ).catch(function () {});
+
+    }
+
+} catch (e) {}
+
+
+async function downloadFile() {
+
+    try {
+
+        if (downloadsCap) {
+
+            /* Only .txt is allowed here, so Lua files save as name.lua.txt */
+
+            const base =
+                fileName === "Untitled"
+                    ? "script"
+                    : fileName.replace(/\.(lua|txt)$/i, "");
+
+            try {
+
+                await downloadsCap.save({
+                    filename: base + ".lua.txt",
+                    data: editor.value
+                });
+
+            } catch (err) {
+
+                if (err && err.code === "declined") {
+                    return;
+                }
+
+                throw err;
+
+            }
+
+            dirty = false;
+
+            clearLocalBackup();
+
+            status.textContent =
+                "Saved " + new Date().toLocaleTimeString();
+
+            return;
+
+        }
+
+        const blob =
+            new Blob(
+                [editor.value],
+                {
+                    type:
+                        "text/plain;charset=utf-8"
+                }
+            );
+
+
+        const url =
+            URL.createObjectURL(
+                blob
+            );
+
+
+        const link =
+            document.createElement(
+                "a"
+            );
+
+
+        link.href =
+            url;
+
+
+        /*
+            Always download a Lua file.
+
+            Untitled -> script.lua
+            foo.lua  -> foo.lua
+            foo.txt  -> foo.lua
+        */
+
+        if (
+            fileName === "Untitled"
+        ) {
+
+            link.download =
+                "script.lua";
+
+        } else {
+
+            const baseName =
+                fileName
+                    .replace(
+                        /\.(lua|txt)$/i,
+                        ""
+                    );
+
+
+            link.download =
+                baseName +
+                ".lua";
+
+        }
+
+
+        link.rel =
+            "noopener";
+
+
+        link.target =
+            "_self";
+
+
+        link.style.display =
+            "none";
+
+
+        document.body.appendChild(
+            link
+        );
+
+
+        link.click();
+
+
+        link.remove();
+
+
+        setTimeout(
+            function () {
+
+                URL.revokeObjectURL(
+                    url
+                );
+
+            },
+            1000
+        );
+
+
+        dirty =
+            false;
+
+
+        clearLocalBackup();
+
+
+        status.textContent =
+            "Saved " +
+            new Date().toLocaleTimeString();
+
+
+    } catch (error) {
+
+        console.error(
+            "Save failed:",
+            error
+        );
+
+
+        status.textContent =
+            "Save failed";
+
+    }
+
+}
+
+
+saveBtn.addEventListener(
+    "click",
+    saveFile
+);
+
+
+/* =========================================================
+   NEW FILE
+   ========================================================= */
+
+newBtn.addEventListener(
+    "click",
+    function () {
+
+        if (
+            dirty &&
+            !confirm(
+                "Discard unsaved changes?"
+            )
+        ) {
+
+            return;
+
+        }
+
+
+        fileName =
+            "Untitled";
+
+
+        editor.value =
+            "";
+
+
+        dirty =
+            false;
+
+
+        clearLocalBackup();
+
+
+        fileNameElement.textContent =
+            fileName;
+
+
+        status.textContent =
+            "New file";
+
+
+        lastLineCount =
+            0;
+
+
+        updateStats();
+
+
+        editor.focus();
+
+    }
+);
+
+
+/* =========================================================
+   UNDO
+   ========================================================= */
+
+undoBtn.addEventListener(
+    "click",
+    function () {
+
+        editor.focus();
+
+
+        document.execCommand(
+            "undo"
+        );
+
+    }
+);
+
+
+/* =========================================================
+   REDO
+   ========================================================= */
+
+redoBtn.addEventListener(
+    "click",
+    function () {
+
+        editor.focus();
+
+
+        document.execCommand(
+            "redo"
+        );
+
+    }
+);
+
+
+/* =========================================================
+   GO TO TOP
+   ========================================================= */
+
+topBtn.addEventListener(
+    "click",
+    function () {
+
+        editor.focus();
+
+
+        editor.selectionStart =
+            0;
+
+
+        editor.selectionEnd =
+            0;
+
+
+        editor.scrollTop =
+            0;
+
+    }
+);
+
+
+/* =========================================================
+   GO TO BOTTOM
+   ========================================================= */
+
+bottomBtn.addEventListener(
+    "click",
+    function () {
+
+        editor.focus();
+
+
+        const end =
+            editor.value.length;
+
+
+        editor.selectionStart =
+            end;
+
+
+        editor.selectionEnd =
+            end;
+
+
+        editor.scrollTop =
+            editor.scrollHeight;
+
+    }
+);
+
+
+/* =========================================================
+   FIND LINE POSITION
+   ========================================================= */
+
+function getLinePosition(
+    lineNumber
+) {
+
+    const text =
+        editor.value;
+
+
+    if (
+        lineNumber <= 1
+    ) {
+
+        return 0;
+
+    }
+
+
+    let line =
+        1;
+
+
+    for (
+        let i = 0;
+        i < text.length;
+        i++
+    ) {
+
+        if (
+            text.charCodeAt(i) === 10
+        ) {
+
+            line++;
+
+
+            if (
+                line === lineNumber
+            ) {
+
+                return i + 1;
+
+            }
+
+        }
+
+    }
+
+
+    return text.length;
+
+}
+
+
+/* =========================================================
+   GO TO LINE
+   ========================================================= */
+
+function goToLine() {
+
+    const lineNumber =
+        parseInt(
+            lineInput.value,
+            10
+        );
+
+
+    if (
+        !Number.isFinite(
+            lineNumber
+        ) ||
+        lineNumber < 1
+    ) {
+
+        return;
+
+    }
+
+
+    const position =
+        getLinePosition(
+            lineNumber
+        );
+
+
+    editor.focus();
+
+
+    editor.selectionStart =
+        position;
+
+
+    editor.selectionEnd =
+        position;
+
+
+    const lineHeight =
+        parseFloat(
+            getComputedStyle(
+                editor
+            ).lineHeight
+        );
+
+
+    editor.scrollTop =
+        Math.max(
+            0,
+            (lineNumber - 3) *
+            lineHeight
+        );
+
+}
+
+
+goLineBtn.addEventListener(
+    "click",
+    goToLine
+);
+
+
+lineInput.addEventListener(
+    "keydown",
+    function (event) {
+
+        if (
+            event.key === "Enter"
+        ) {
+
+            event.preventDefault();
+
+            goToLine();
+
+        }
+
+    }
+);
+
+
+/* =========================================================
+   CTRL+G / CMD+G
+   ========================================================= */
+
+editor.addEventListener(
+    "keydown",
+    function (event) {
+
+        if (
+
+            (event.ctrlKey ||
+             event.metaKey)
+
+            &&
+
+            event.key.toLowerCase() === "g"
+
+        ) {
+
+            event.preventDefault();
+
+
+            lineInput.focus();
+
+
+            lineInput.select();
+
+        }
+
+    }
+);
+
+
+/* =========================================================
+   TAB = FOUR SPACES
+   ========================================================= */
+
+editor.addEventListener(
+    "keydown",
+    function (event) {
+
+        if (
+            event.key !== "Tab"
+        ) {
+
+            return;
+
+        }
+
+
+        event.preventDefault();
+
+
+        const start =
+            editor.selectionStart;
+
+
+        const end =
+            editor.selectionEnd;
+
+
+        editor.setRangeText(
+            "    ",
+            start,
+            end,
+            "end"
+        );
+
+
+        markChanged();
+
+    }
+);
+
+
+/* =========================================================
+   LUA AUTO-INDENT
+   ========================================================= */
+
+editor.addEventListener(
+    "keydown",
+    function (event) {
+
+        if (
+            event.key !== "Enter"
+        ) {
+
+            return;
+
+        }
+
+
+        if (
+            editor.selectionStart !==
+            editor.selectionEnd
+        ) {
+
+            return;
+
+        }
+
+
+        const cursor =
+            editor.selectionStart;
+
+
+        const text =
+            editor.value;
+
+
+        const lineStart =
+            text.lastIndexOf(
+                "\n",
+                cursor - 1
+            ) + 1;
+
+
+        const currentLine =
+            text.slice(
+                lineStart,
+                cursor
+            );
+
+
+        const indentationMatch =
+            currentLine.match(
+                /^[ \t]*/
+            );
+
+
+        let indentation =
+            indentationMatch
+                ? indentationMatch[0]
+                : "";
+
+
+        const code =
+            currentLine.trim();
+
+
+        const opensBlock =
+
+            /\bthen\s*(?:--.*)?$/i
+                .test(code)
+
+            ||
+
+            /\bdo\s*(?:--.*)?$/i
+                .test(code)
+
+            ||
+
+            /^function\b.*$/i
+                .test(code)
+
+            ||
+
+            /^local\s+function\b.*$/i
+                .test(code)
+
+            ||
+
+            /^repeat\s*(?:--.*)?$/i
+                .test(code);
+
+
+        const closesBlock =
+
+            /^(end|until)\b/i
+                .test(code)
+
+            ||
+
+            /^(else|elseif)\b/i
+                .test(code);
+
+
+        const indentUnit =
+            "    ";
+
+
+        if (closesBlock) {
+
+            if (
+                indentation.endsWith(
+                    indentUnit
+                )
+            ) {
+
+                indentation =
+                    indentation.slice(
+                        0,
+                        -indentUnit.length
+                    );
+
+            } else {
+
+                indentation =
+                    indentation.replace(
+                        /\t$/,
+                        ""
+                    );
+
+            }
+
+        }
+
+
+        event.preventDefault();
+
+
+        const insert =
+            "\n" +
+            indentation +
+            (
+                opensBlock
+                    ? indentUnit
+                    : ""
+            );
+
+
+        editor.setRangeText(
+            insert,
+            cursor,
+            cursor,
+            "end"
+        );
+
+
+        markChanged();
+
+    }
+);
+
+
+
+/* =========================================================
+   NAVIGATION GUARDS
+   ========================================================= */
+
+/*
+    Dropping a file anywhere outside the editor makes the browser
+    navigate to that file (file://, localhost, "page not found").
+    Cancel the default for file drags on the whole window.
+*/
+
+window.addEventListener(
+    "dragover",
+    function (event) {
+
+        const types =
+            event.dataTransfer &&
+            event.dataTransfer.types
+                ? Array.from(
+                    event.dataTransfer.types
+                )
+                : [];
+
+        if (types.includes("Files")) {
+
+            event.preventDefault();
+
+        }
+
+    }
+);
+
+
+/*
+    Never let a stray link navigate the page away.
+    Download links (with a download attribute) are still allowed.
+*/
+
+document.addEventListener(
+    "click",
+    function (event) {
+
+        const link =
+            event.target.closest
+                ? event.target.closest("a")
+                : null;
+
+        if (
+            link &&
+            !link.hasAttribute("download")
+        ) {
+
+            event.preventDefault();
+
+        }
+
+    },
+    true
+);
+
+
+/* Block Backspace/Alt+Left style "back" navigation outside the editor */
+
+history.pushState(
+    null,
+    "",
+    location.href
+);
+
+window.addEventListener(
+    "popstate",
+    function () {
+
+        history.pushState(
+            null,
+            "",
+            location.href
+        );
+
+    }
+);
+
+
+/* =========================================================
+   DRAG & DROP
+   ========================================================= */
+
+editorWrap.addEventListener(
+    "dragenter",
+    function (event) {
+
+        event.preventDefault();
+
+
+        editorWrap.classList.add(
+            "dragging"
+        );
+
+    }
+);
+
+
+editorWrap.addEventListener(
+    "dragover",
+    function (event) {
+
+        event.preventDefault();
+
+
+        editorWrap.classList.add(
+            "dragging"
+        );
+
+    }
+);
+
+
+editorWrap.addEventListener(
+    "dragleave",
+    function (event) {
+
+        event.preventDefault();
+
+
+        editorWrap.classList.remove(
+            "dragging"
+        );
+
+    }
+);
+
+
+window.addEventListener(
+    "drop",
+    async function (event) {
+
+        const hasFiles =
+            event.dataTransfer &&
+            event.dataTransfer.files &&
+            event.dataTransfer.files.length > 0;
+
+
+        if (!hasFiles) {
+
+            return;
+
+        }
+
+
+        /* Stop the browser from navigating to the dropped file */
+
+        event.preventDefault();
+
+
+        editorWrap.classList.remove(
+            "dragging"
+        );
+
+
+        const file =
+            event.dataTransfer.files[0];
+
+
+        try {
+
+            editor.value =
+                await file.text();
+
+
+            fileName =
+                file.name;
+
+
+            fileNameElement.textContent =
+                fileName;
+
+
+            dirty =
+                false;
+
+
+            clearLocalBackup();
+
+
+            lastLineCount =
+                0;
+
+
+            updateStats();
+
+
+            status.textContent =
+                "Loaded";
+
+
+            editor.focus();
+
+
+        } catch (error) {
+
+            console.error(
+                error
+            );
+
+
+            status.textContent =
+                "Could not load file";
+
+        }
+
+    }
+);
+
+
+/* =========================================================
+   UNSAVED CHANGES WARNING
+   ========================================================= */
+
+window.addEventListener(
+    "beforeunload",
+    function (event) {
+
+        if (!dirty) {
+
+            return;
+
+        }
+
+
+        event.preventDefault();
+
+        event.returnValue =
+            "";
+
+    }
+);
+
+
+/* =========================================================
+   STARTUP
+   ========================================================= */
+
+loadTheme();
+
+
+updateStats();
+
+
+setTimeout(
+    function () {
+
+        loadLocalBackup();
+
+        editor.focus();
+
+    },
+    50
+);
+
+</script>
+
+</body>
+</html>
