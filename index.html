@@ -1046,24 +1046,9 @@ function updateLineNumbers(knownCount) {
         lineCount;
 
 
-    let numbers =
-        "1";
-
-
-    for (
-        let i = 2;
-        i <= lineCount;
-        i++
-    ) {
-
-        numbers +=
-            "\n" + i;
-
-    }
-
-
-    lineNumbers.textContent =
-        numbers;
+    renderGutter(
+        true
+    );
 
 }
 
@@ -1072,12 +1057,167 @@ function updateLineNumbers(knownCount) {
    LINE NUMBER SCROLLING
    ========================================================= */
 
+/*
+    Only the line numbers that are on screen (plus a buffer) are
+    drawn, and they are moved with a transform. This keeps scrolling
+    fast no matter how long the file is.
+*/
+
+let gutterInner =
+    null;
+
+let gutterFirst =
+    -1;
+
+let gutterLast =
+    -1;
+
+let gutterQueued =
+    false;
+
+
+function getLineHeight() {
+
+    const lh =
+        parseFloat(
+            getComputedStyle(
+                editor
+            ).lineHeight
+        );
+
+    return lh > 0
+        ? lh
+        : 21;
+
+}
+
+
+function renderGutter(force) {
+
+    if (!gutterInner) {
+
+        lineNumbers.textContent =
+            "";
+
+        gutterInner =
+            document.createElement(
+                "div"
+            );
+
+        gutterInner.style.willChange =
+            "transform";
+
+        lineNumbers.appendChild(
+            gutterInner
+        );
+
+    }
+
+
+    const lh =
+        getLineHeight();
+
+    const top =
+        editor.scrollTop;
+
+    const buffer =
+        30;
+
+    const first =
+        Math.max(
+            0,
+            Math.floor(top / lh) - buffer
+        );
+
+    const last =
+        Math.min(
+            lastLineCount,
+            first +
+            Math.ceil(
+                editor.clientHeight / lh
+            ) +
+            buffer * 2
+        );
+
+
+    if (
+        force ||
+        first !== gutterFirst ||
+        last !== gutterLast
+    ) {
+
+        let numbers =
+            "";
+
+        for (
+            let n = first + 1;
+            n <= last;
+            n++
+        ) {
+
+            numbers +=
+                (n > first + 1 ? "\n" : "") + n;
+
+        }
+
+        gutterInner.textContent =
+            numbers;
+
+        gutterFirst =
+            first;
+
+        gutterLast =
+            last;
+
+    }
+
+
+    gutterInner.style.transform =
+        "translate3d(0," +
+        (first * lh - top) +
+        "px,0)";
+
+}
+
+
 editor.addEventListener(
     "scroll",
     function () {
 
-        lineNumbers.scrollTop =
-            editor.scrollTop;
+        if (gutterQueued) {
+
+            return;
+
+        }
+
+        gutterQueued =
+            true;
+
+        requestAnimationFrame(
+            function () {
+
+                gutterQueued =
+                    false;
+
+                renderGutter(
+                    false
+                );
+
+            }
+        );
+
+    },
+    { passive: true }
+);
+
+
+window.addEventListener(
+    "resize",
+    function () {
+
+        renderGutter(
+            true
+        );
 
     }
 );
@@ -2267,6 +2407,10 @@ document.addEventListener(
 
             flushBackup();
 
+            /* Release the keyboard so it isn't holding the whole file */
+
+            editor.blur();
+
         }
 
     }
@@ -2293,7 +2437,21 @@ setTimeout(
 
         loadLocalBackup();
 
-        editor.focus();
+        /*
+            Only auto-focus on desktop. On phones, focusing a large
+            textarea on load opens the keyboard and makes it sync the
+            whole file, which can freeze the page for a long time.
+        */
+
+        if (
+            window.matchMedia(
+                "(hover: hover) and (pointer: fine)"
+            ).matches
+        ) {
+
+            editor.focus();
+
+        }
 
     },
     50
