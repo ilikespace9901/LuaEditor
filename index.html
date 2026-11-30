@@ -836,18 +836,6 @@ function loadLocalBackup() {
             );
 
 
-        const restore =
-            confirm(
-                "A previous editor backup was found.\n\n" +
-                "Restore it?"
-            );
-
-
-        if (!restore) {
-
-            return false;
-
-        }
 
 
         editor.value =
@@ -1011,27 +999,33 @@ themeBtn.addEventListener(
    LINE NUMBERS
    ========================================================= */
 
-function updateLineNumbers() {
-
-    const text =
-        editor.value;
-
+function updateLineNumbers(knownCount) {
 
     let lineCount =
-        1;
+        knownCount;
 
 
-    for (
-        let i = 0;
-        i < text.length;
-        i++
-    ) {
+    if (!lineCount) {
 
-        if (
-            text.charCodeAt(i) === 10
+        const text =
+            editor.value;
+
+        lineCount =
+            1;
+
+        for (
+            let i = 0;
+            i < text.length;
+            i++
         ) {
 
-            lineCount++;
+            if (
+                text.charCodeAt(i) === 10
+            ) {
+
+                lineCount++;
+
+            }
 
         }
 
@@ -1124,7 +1118,7 @@ function updateStats() {
         `${lines} lines · ${text.length.toLocaleString()} chars`;
 
 
-    updateLineNumbers();
+    updateLineNumbers(lines);
 
 }
 
@@ -1132,6 +1126,10 @@ function updateStats() {
 /* =========================================================
    CHANGE HANDLING
    ========================================================= */
+
+let statsQueued =
+    false;
+
 
 function markChanged() {
 
@@ -1143,29 +1141,40 @@ function markChanged() {
         "Unsaved changes";
 
 
-    saveLocalBackup();
-
+    /*
+        Debounced local backup. Writing the whole file to
+        localStorage on every keystroke is synchronous and
+        freezes phones on big files.
+    */
 
     clearTimeout(
         saveTimer
     );
 
-
-    /*
-        Autosave here means local browser backup.
-        The actual Save button downloads a Lua copy.
-    */
-
     saveTimer =
         setTimeout(
             saveLocalBackup,
-            3000
+            1500
         );
 
 
-    requestAnimationFrame(
-        updateStats
-    );
+    if (!statsQueued) {
+
+        statsQueued =
+            true;
+
+        requestAnimationFrame(
+            function () {
+
+                statsQueued =
+                    false;
+
+                updateStats();
+
+            }
+        );
+
+    }
 
 }
 
@@ -2226,6 +2235,46 @@ window.addEventListener(
             "";
 
     }
+);
+
+
+/* =========================================================
+   SAVE WHEN LEAVING CHROME / SWITCHING TABS
+   ========================================================= */
+
+function flushBackup() {
+
+    clearTimeout(
+        saveTimer
+    );
+
+    if (dirty) {
+
+        saveLocalBackup();
+
+    }
+
+}
+
+document.addEventListener(
+    "visibilitychange",
+    function () {
+
+        if (
+            document.visibilityState ===
+            "hidden"
+        ) {
+
+            flushBackup();
+
+        }
+
+    }
+);
+
+window.addEventListener(
+    "pagehide",
+    flushBackup
 );
 
 
